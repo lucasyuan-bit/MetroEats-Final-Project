@@ -1,0 +1,61 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned customer master data with ZIP stored as text and standardized loyalty tier."
+    columns:
+      - name: customer_id
+        description: "Natural customer identifier. Must be unique because duplicate customer master rows would create ambiguous dimension versions and could fan out fact joins."
+        data_tests: [unique, not_null]
+      - name: loyalty_tier
+        description: "Standardized loyalty tier. Unexpected values would make tier-based revenue reporting inconsistent."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Bronze', 'Silver', 'Gold']
+
+  - name: stg_restaurants
+    description: "Cleaned restaurant master data with standardized cuisine values and ZIP stored as text."
+    columns:
+      - name: restaurant_id
+        description: "Natural restaurant identifier. It is required because every restaurant dimension row must map back to one source restaurant."
+        data_tests: [unique, not_null]
+
+  - name: stg_menu_items
+    description: "Cleaned menu-item master data."
+    columns:
+      - name: item_id
+        description: "Natural menu-item identifier. Duplicate values would create multiple dimension matches for a single order line."
+        data_tests: [unique, not_null]
+      - name: item_category
+        description: "Standardized category. Milestone 1 found capitalization variants in the flat order data, so only the five business categories should reach the mart."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Appetizer', 'Dessert', 'Drink', 'Entree', 'Side']
+
+  - name: stg_drivers
+    description: "Cleaned delivery-driver master data."
+    columns:
+      - name: driver_id
+        description: "Natural driver identifier. A missing or duplicate driver ID would prevent reliable driver-level performance analysis."
+        data_tests: [unique, not_null]
+
+  - name: stg_orders
+    description: "Deduplicated and standardized order-line source data."
+    columns:
+      - name: order_id
+        description: "Degenerate transaction identifier. It must be present so multiple lines can be grouped back to the original order."
+        data_tests: [not_null]
+      - name: order_status
+        description: "Standardized order status. Unexpected values would split delivered/cancelled reporting into extra groups."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['delivered', 'cancelled']
+      - name: payment_method
+        description: "Standardized payment method used for payment performance analysis."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['card', 'paypal', 'apple_pay']

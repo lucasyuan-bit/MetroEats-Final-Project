@@ -1,0 +1,22 @@
+name: 'metroeats_m3'
+version: '1.0.0'
+config-version: 2
+
+profile: 'metroeats_m3'
+
+model-paths: ['models']
+snapshot-paths: ['snapshots']
+test-paths: ['tests']
+
+vars:
+  raw_project: 'final-project-510818'
+  raw_dataset: 'Data'
+
+models:
+  metroeats_m3:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

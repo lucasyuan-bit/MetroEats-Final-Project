@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: raw
+    database: "{{ var('raw_project') }}"
+    schema: "{{ var('raw_dataset') }}"
+    description: "Raw MetroEats source tables used in the final project."
+    tables:
+      - name: customer
+      - name: driver
+      - name: menu_items
+        identifier: "menu items"
+      - name: restaurant
+      - name: order

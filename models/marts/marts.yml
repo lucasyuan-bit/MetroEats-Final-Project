@@ -1,0 +1,83 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: "Type 2 customer dimension built from the customer snapshot."
+    columns:
+      - name: customer_key
+        description: "Surrogate key for a specific customer version. Must be unique because duplicate keys would create fan-out when the order-line fact joins to customer history."
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: "Natural customer identifier. Multiple rows are allowed because Type 2 history can create several versions of the same customer."
+        data_tests: [not_null]
+      - name: is_current
+        description: "Current-version flag for Type 2 history. Values outside true/false would make current-customer filtering unreliable."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [true, false]
+                quote: false
+
+  - name: dim_restaurant
+    description: "Restaurant dimension used for cuisine, geography, commission, and active-status analysis."
+    columns:
+      - name: restaurant_key
+        description: "Surrogate restaurant key. It must be unique because fct_order_line expects one matching restaurant dimension row."
+        data_tests: [unique, not_null]
+
+  - name: dim_menu_item
+    description: "Menu-item dimension with standardized category and derived price band."
+    columns:
+      - name: item_key
+        description: "Surrogate menu-item key. Duplicate keys would cause order lines to join to more than one item record and inflate revenue."
+        data_tests: [unique, not_null]
+
+  - name: dim_driver
+    description: "Driver dimension for delivery analysis."
+    columns:
+      - name: driver_key
+        description: "Surrogate driver key. It is required for every fact-to-driver relationship."
+        data_tests: [unique, not_null]
+
+  - name: dim_date
+    description: "Calendar dimension spanning the order-date range."
+    columns:
+      - name: date_key
+        description: "YYYYMMDD date key. It must be unique so each order date maps to exactly one calendar row."
+        data_tests: [unique, not_null]
+
+  - name: fct_order_line
+    description: "Transaction fact table at one row per order line item per order."
+    columns:
+      - name: order_line_key
+        description: "Surrogate fact-row key. Uniqueness protects the declared one-row-per-line grain and prevents double counting."
+        data_tests: [unique, not_null]
+      - name: customer_key
+        description: "Type 2 customer surrogate key. A missing value would mean the order line cannot be assigned to the correct customer history."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_key
+      - name: restaurant_key
+        description: "Restaurant surrogate key. The relationship test ensures every fact row resolves to a valid restaurant dimension record."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_restaurant')
+                field: restaurant_key
+      - name: item_key
+        description: "Menu-item surrogate key. The relationship test protects item/category revenue analysis from orphan fact rows."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_menu_item')
+                field: item_key
+      - name: date_key
+        description: "Calendar key for the order date. Missing relationships would break time-series reporting."
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
